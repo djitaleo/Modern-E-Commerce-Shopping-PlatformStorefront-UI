@@ -1,0 +1,6 @@
+{
+  "name": "ShopVerse - Modern Multi-Vendor E-Commerce Platform",
+  "description": "A feature-rich, modern E-Commerce Shopping Platform and multi-vendor marketplace with full product catalog, filtering, sorting, cart, checkout, wishlist, vendor management, and admin controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
