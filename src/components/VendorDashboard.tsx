@@ -1,35 +1,37 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Store, Plus, Package, DollarSign, AlertCircle, MessageSquare } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
-import { Invoice, NotificationMessage, Product } from '../types';
+import { Invoice } from '../types';
 import { SellerMessagesPanel } from './SellerMessagesPanel';
 import { InvoiceModal } from './InvoiceModal';
 
-interface VendorStats {
-  productsCount: number;
-  totalSales: number;
-  completedOrdersCount: number;
-  failedOrdersCount: number;
-  pendingOrdersCount: number;
-  unreadMessagesCount: number;
-  rating: number;
-}
-
 export const VendorDashboard: React.FC = () => {
-  const { showToast } = useShop();
+  const {
+    allProducts,
+    vendors,
+    invoices,
+    messages: allMessages,
+    getVendorStats,
+    addProduct,
+    markMessageRead,
+    markAllMessagesRead,
+    showToast,
+  } = useShop();
+
   const vendorId = 1;
-  const [stats, setStats] = useState<VendorStats>({
-    productsCount: 0,
-    totalSales: 0,
-    completedOrdersCount: 0,
-    failedOrdersCount: 0,
-    pendingOrdersCount: 0,
-    unreadMessagesCount: 0,
-    rating: 4.85,
-  });
-  const [vendorProducts, setVendorProducts] = useState<Product[]>([]);
-  const [messages, setMessages] = useState<NotificationMessage[]>([]);
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const vendor = vendors.find(v => v.id === vendorId);
+  const stats = getVendorStats(vendorId);
+
+  const vendorProducts = useMemo(
+    () => allProducts.filter(p => Number(p.vendorId) === vendorId),
+    [allProducts, vendorId]
+  );
+
+  const messages = useMemo(
+    () => allMessages.filter(m => m.recipientRole === 'VENDOR' && Number(m.vendorId) === vendorId),
+    [allMessages, vendorId]
+  );
+
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [isAddingProduct, setIsAddingProduct] = useState(false);
 
@@ -38,81 +40,20 @@ export const VendorDashboard: React.FC = () => {
     description: '',
     price: 49.99,
     originalPrice: 69.99,
-    status: 'NEW' as const,
+    status: 'NEW',
     stock: 50,
     categoryId: 1,
     brandId: 1,
-    imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600'
+    imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
   });
 
-  const fetchVendorProducts = useCallback(async () => {
-    try {
-      const res = await fetch('/api/products?limit=24');
-      const data = await res.json();
-      setVendorProducts(data.products || []);
-    } catch (e) {
-      console.error(e);
-    }
-  }, []);
-
-  const fetchVendorActivity = useCallback(async () => {
-    try {
-      const [statsRes, msgRes, invRes] = await Promise.all([
-        fetch(`/api/vendor/stats/${vendorId}`),
-        fetch(`/api/messages?recipientRole=VENDOR&vendorId=${vendorId}`),
-        fetch('/api/invoices'),
-      ]);
-      if (statsRes.ok) {
-        const statsData = await statsRes.json();
-        setStats(statsData);
-      }
-      if (msgRes.ok) {
-        const msgData = await msgRes.json();
-        setMessages(Array.isArray(msgData) ? msgData : []);
-      }
-      if (invRes.ok) {
-        const invData = await invRes.json();
-        setInvoices(Array.isArray(invData) ? invData : []);
-      }
-    } catch (e) {
-      console.error('Failed to fetch vendor activity:', e);
-    }
-  }, [vendorId]);
-
-  useEffect(() => {
-    fetchVendorProducts();
-    fetchVendorActivity();
-    const interval = setInterval(fetchVendorActivity, 5000);
-    return () => clearInterval(interval);
-  }, [fetchVendorProducts, fetchVendorActivity]);
-
-  const handleMarkRead = async (id: number) => {
-    try {
-      const res = await fetch(`/api/messages/${id}/read`, { method: 'PATCH' });
-      if (res.ok) {
-        setMessages(prev => prev.map(m => (m.id === id ? { ...m, read: true } : m)));
-        fetchVendorActivity();
-      }
-    } catch (e) {
-      showToast('Failed to mark message as read');
-    }
+  const handleMarkRead = (id: number) => {
+    markMessageRead(id);
   };
 
-  const handleMarkAllRead = async () => {
-    try {
-      const res = await fetch('/api/messages/read-all', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ recipientRole: 'VENDOR', vendorId }),
-      });
-      if (res.ok) {
-        setMessages(prev => prev.map(m => ({ ...m, read: true })));
-        fetchVendorActivity();
-        showToast('All seller messages marked as read');
-      }
-    } catch (e) {
-      showToast('Failed to update messages');
-    }
+  const handleMarkAllRead = () => {
+    markAllMessagesRead({ recipientRole: 'VENDOR', vendorId });
+    showToast('All seller messages marked as read');
   };
 
   const handleViewInvoiceByNumber = (invoiceNumber: string) => {
@@ -124,22 +65,22 @@ export const VendorDashboard: React.FC = () => {
     }
   };
 
-  const handleCreateProduct = async (e: React.FormEvent) => {
+  const handleCreateProduct = (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      const res = await fetch('/api/products', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...newProduct, vendorId: 1 })
-      });
-      if (res.ok) {
-        showToast('Product created successfully!');
-        setIsAddingProduct(false);
-        fetchVendorProducts();
-      }
-    } catch (e) {
-      showToast('Failed to create product');
-    }
+    addProduct({ ...newProduct, vendorId });
+    showToast('Product created successfully!');
+    setIsAddingProduct(false);
+    setNewProduct({
+      name: '',
+      description: '',
+      price: 49.99,
+      originalPrice: 69.99,
+      status: 'NEW',
+      stock: 50,
+      categoryId: 1,
+      brandId: 1,
+      imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
+    });
   };
 
   return (
@@ -152,7 +93,7 @@ export const VendorDashboard: React.FC = () => {
           </div>
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold text-[#111827]">TechPro Official Store</h1>
+              <h1 className="text-2xl font-bold text-[#111827]">{vendor?.storeName || 'TechPro Official Store'}</h1>
               <span className="px-2.5 py-0.5 bg-green-50 text-[#16A34A] text-xs font-bold rounded-full uppercase">
                 Active Vendor
               </span>
@@ -162,6 +103,7 @@ export const VendorDashboard: React.FC = () => {
         </div>
 
         <button
+          type="button"
           onClick={() => setIsAddingProduct(true)}
           className="px-6 py-3 bg-[#2563EB] hover:bg-blue-700 text-white rounded-2xl text-sm font-semibold flex items-center gap-2 cursor-pointer shadow-md transition-all"
         >
@@ -177,7 +119,7 @@ export const VendorDashboard: React.FC = () => {
           </div>
           <div>
             <p className="text-xs text-[#6B7280] font-medium">Total Products</p>
-            <p className="text-2xl font-bold text-[#111827]">{stats.productsCount || vendorProducts.length}</p>
+            <p className="text-2xl font-bold text-[#111827]">{stats.productsCount}</p>
           </div>
         </div>
 
@@ -307,7 +249,7 @@ export const VendorDashboard: React.FC = () => {
 
       {/* Vendor Products Table */}
       <div className="bg-white rounded-3xl p-6 shadow-xs border border-gray-100 space-y-6">
-        <h3 className="text-lg font-bold text-[#111827]">Your Store Products</h3>
+        <h3 className="text-lg font-bold text-[#111827]">Your Store Products ({vendorProducts.length})</h3>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">

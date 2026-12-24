@@ -1,42 +1,25 @@
-import React, { useEffect, useState } from 'react';
-import { FileText, CheckCircle2, AlertCircle, Bell, RefreshCw, Download } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { FileText, CheckCircle2, AlertCircle, Bell, Download } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
-import { Invoice, NotificationMessage } from '../types';
+import { Invoice } from '../types';
 import { InvoiceModal } from './InvoiceModal';
 import { buildPrintableInvoiceHtml } from '../utils/billing';
 
 export const InvoicesView: React.FC = () => {
-  const { user, setActiveTab } = useShop();
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [messages, setMessages] = useState<NotificationMessage[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { user, invoices: allInvoices, messages: allMessages, setActiveTab } = useShop();
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
 
-  const loadData = async () => {
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const [invRes, msgRes] = await Promise.all([
-        fetch(`/api/invoices/${user.id}`),
-        fetch(`/api/messages?recipientRole=CUSTOMER&userId=${user.id}`),
-      ]);
-      const invData = await invRes.json();
-      const msgData = await msgRes.json();
-      setInvoices(Array.isArray(invData) ? invData : []);
-      setMessages(Array.isArray(msgData) ? msgData : []);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const invoices = useMemo(() => {
+    if (!user) return [];
+    return allInvoices.filter(inv => Number(inv.userId) === Number(user.id));
+  }, [allInvoices, user]);
 
-  useEffect(() => {
-    loadData();
-  }, [user]);
+  const messages = useMemo(() => {
+    if (!user) return [];
+    return allMessages.filter(
+      msg => msg.recipientRole === 'CUSTOMER' && Number(msg.userId) === Number(user.id)
+    );
+  }, [allMessages, user]);
 
   const handleQuickDownload = (inv: Invoice) => {
     const html = buildPrintableInvoiceHtml(inv);
@@ -65,13 +48,6 @@ export const InvoicesView: React.FC = () => {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={loadData}
-          className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-[#111827] rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors self-start sm:self-center"
-        >
-          <RefreshCw className="w-4 h-4" /> Refresh
-        </button>
       </div>
 
       {!user ? (
@@ -84,12 +60,6 @@ export const InvoicesView: React.FC = () => {
           >
             Back to Shop
           </button>
-        </div>
-      ) : loading ? (
-        <div className="space-y-4 animate-pulse">
-          {[...Array(3)].map((_, i) => (
-            <div key={i} className="h-20 bg-white rounded-2xl" />
-          ))}
         </div>
       ) : (
         <div className="space-y-8">

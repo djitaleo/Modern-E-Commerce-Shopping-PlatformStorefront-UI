@@ -18,7 +18,7 @@ import { extractCardLast4 } from '../utils/billing';
 import { InvoiceModal } from './InvoiceModal';
 
 export const CheckoutModal: React.FC = () => {
-  const { user, cart, refreshCart, isCheckoutOpen, setIsCheckoutOpen, setActiveTab, showToast } = useShop();
+  const { user, cart, processCheckout, isCheckoutOpen, setIsCheckoutOpen, setActiveTab, showToast } = useShop();
   const [step, setStep] = useState<'address' | 'payment' | 'success' | 'failed'>('address');
 
   const [address, setAddress] = useState({
@@ -80,39 +80,30 @@ export const CheckoutModal: React.FC = () => {
 
     setLoading(true);
     try {
-      // Only send last 4 digits of card — never transmit or store raw card number or CVC
+      // Only keep last 4 digits of card — never transmit or store raw card number or CVC
       const cardLast4 = paymentMethod === 'card' ? extractCardLast4(cardDetails.number) : '';
-      const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: user.id,
-          buyerName: address.fullName.trim() || user.name,
-          paymentMethod,
-          cardLast4,
-          simulateOutcome,
-          shippingAddress: `${address.addressLine1}, ${address.city}, ${address.state} ${address.postalCode}`,
-          items: items.map(i => ({ productId: i.productId, quantity: i.quantity }))
-        })
+      const result = processCheckout({
+        buyerName: address.fullName.trim() || user.name,
+        paymentMethod,
+        cardLast4,
+        simulateOutcome,
+        shippingAddress: `${address.addressLine1}, ${address.city}, ${address.state} ${address.postalCode}`,
+        items: items.map(i => ({ productId: i.productId, quantity: i.quantity }))
       });
-      const data = await res.json();
 
-      if (res.ok && data.success) {
-        setOrderId(data.orderId);
-        setGeneratedInvoice(data.invoice || null);
-        setSellerMessages(data.sellerMessages || []);
+      if (result.success) {
+        setOrderId(result.orderId);
+        setGeneratedInvoice(result.invoice);
+        setSellerMessages(result.sellerMessages);
         setStep('success');
-        await refreshCart();
-        showToast(`Payment successful! Invoice ${data.invoice?.invoiceNumber || ''} generated and seller notified.`);
-      } else if (res.status === 402 || data.failureReason) {
-        setOrderId(data.orderId || null);
-        setGeneratedInvoice(data.invoice || null);
-        setSellerMessages(data.sellerMessages || []);
-        setFailureReason(data.failureReason || 'Insufficient funds');
-        setStep('failed');
-        showToast(`Payment failed: ${data.failureReason || 'Insufficient funds'}. Seller notified.`);
+        showToast(`Payment successful! Invoice ${result.invoice.invoiceNumber} generated and seller notified.`);
       } else {
-        throw new Error(data.error || 'Checkout failed');
+        setOrderId(result.orderId);
+        setGeneratedInvoice(result.invoice);
+        setSellerMessages(result.sellerMessages);
+        setFailureReason(result.failureReason || 'Insufficient funds');
+        setStep('failed');
+        showToast(`Payment failed: ${result.failureReason || 'Insufficient funds'}. Seller notified.`);
       }
     } catch (err: any) {
       showToast(err.message || 'Checkout failed');

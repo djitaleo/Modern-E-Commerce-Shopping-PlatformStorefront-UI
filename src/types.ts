@@ -13,7 +13,9 @@ export interface Brand {
 
 export interface Vendor {
   id: number;
+  userId?: number;
   storeName: string;
+  ownerEmail?: string;
   description?: string;
   logo?: string;
   status: string;
@@ -36,7 +38,7 @@ export interface Product {
   description: string;
   price: number;
   originalPrice?: number;
-  status: 'NEW' | 'SALE' | 'DISCOUNT' | 'REGULAR';
+  status: string;
   stock: number;
   rating: number;
   reviewsCount: number;
@@ -44,6 +46,7 @@ export interface Product {
   brandId: number;
   vendorId: number;
   imageUrl: string;
+  createdAt?: string;
   Category?: Category;
   Brand?: Brand;
   Vendor?: Vendor;

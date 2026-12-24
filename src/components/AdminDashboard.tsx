@@ -1,9 +1,12 @@
 import React from 'react';
-import { Shield, Users, Store, ShoppingBag, DollarSign, Settings, CheckCircle2 } from 'lucide-react';
+import { Shield, Users, Store, ShoppingBag, DollarSign } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
+import { calculateRevenueMetrics } from '../utils/billing';
 
 export const AdminDashboard: React.FC = () => {
-  const { user } = useShop();
+  const { users, vendors, transactions, setActiveTab, showToast } = useShop();
+  const metrics = calculateRevenueMetrics(transactions);
+  const activeVendors = vendors.filter(v => v.status === 'ACTIVE');
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -33,7 +36,7 @@ export const AdminDashboard: React.FC = () => {
           </div>
           <div>
             <p className="text-xs text-[#6B7280] font-medium">Total Users</p>
-            <p className="text-2xl font-bold text-[#111827]">1,428</p>
+            <p className="text-2xl font-bold text-[#111827]">{users.length}</p>
           </div>
         </div>
 
@@ -43,7 +46,7 @@ export const AdminDashboard: React.FC = () => {
           </div>
           <div>
             <p className="text-xs text-[#6B7280] font-medium">Active Vendors</p>
-            <p className="text-2xl font-bold text-[#111827]">24</p>
+            <p className="text-2xl font-bold text-[#111827]">{activeVendors.length}</p>
           </div>
         </div>
 
@@ -52,8 +55,8 @@ export const AdminDashboard: React.FC = () => {
             <DollarSign className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs text-[#6B7280] font-medium">Platform GMV</p>
-            <p className="text-2xl font-bold text-[#111827]">$48,250.00</p>
+            <p className="text-xs text-[#6B7280] font-medium">Collected GMV</p>
+            <p className="text-2xl font-bold text-[#111827]">${metrics.totalRevenue.toFixed(2)}</p>
           </div>
         </div>
 
@@ -62,8 +65,8 @@ export const AdminDashboard: React.FC = () => {
             <ShoppingBag className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs text-[#6B7280] font-medium">Total Orders</p>
-            <p className="text-2xl font-bold text-[#111827]">384</p>
+            <p className="text-xs text-[#6B7280] font-medium">Total Transactions</p>
+            <p className="text-2xl font-bold text-[#111827]">{transactions.length}</p>
           </div>
         </div>
       </div>
@@ -83,34 +86,32 @@ export const AdminDashboard: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 text-sm">
-              <tr className="hover:bg-gray-50">
-                <td className="py-4 px-4 font-semibold text-[#111827]">TechPro Official Store</td>
-                <td className="py-4 px-4 text-[#6B7280]">vendor@techpro.com</td>
-                <td className="py-4 px-4">
-                  <span className="px-2.5 py-1 bg-green-50 text-[#16A34A] text-xs font-bold rounded-lg uppercase">
-                    Active
-                  </span>
-                </td>
-                <td className="py-4 px-4">
-                  <button className="text-xs text-[#2563EB] hover:underline font-semibold cursor-pointer">
-                    Manage
-                  </button>
-                </td>
-              </tr>
-              <tr className="hover:bg-gray-50">
-                <td className="py-4 px-4 font-semibold text-[#111827]">Urban Lifestyle Co</td>
-                <td className="py-4 px-4 text-[#6B7280]">urban@lifestyle.com</td>
-                <td className="py-4 px-4">
-                  <span className="px-2.5 py-1 bg-green-50 text-[#16A34A] text-xs font-bold rounded-lg uppercase">
-                    Active
-                  </span>
-                </td>
-                <td className="py-4 px-4">
-                  <button className="text-xs text-[#2563EB] hover:underline font-semibold cursor-pointer">
-                    Manage
-                  </button>
-                </td>
-              </tr>
+              {vendors.map(vendor => (
+                <tr key={vendor.id} className="hover:bg-gray-50">
+                  <td className="py-4 px-4 font-semibold text-[#111827]">{vendor.storeName}</td>
+                  <td className="py-4 px-4 text-[#6B7280]">{vendor.ownerEmail || '—'}</td>
+                  <td className="py-4 px-4">
+                    <span className="px-2.5 py-1 bg-green-50 text-[#16A34A] text-xs font-bold rounded-lg uppercase">
+                      {vendor.status}
+                    </span>
+                  </td>
+                  <td className="py-4 px-4">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (vendor.id === 1) {
+                          setActiveTab('vendor');
+                        } else {
+                          showToast(`Viewing ${vendor.storeName}`);
+                        }
+                      }}
+                      className="text-xs text-[#2563EB] hover:underline font-semibold cursor-pointer"
+                    >
+                      Manage
+                    </button>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

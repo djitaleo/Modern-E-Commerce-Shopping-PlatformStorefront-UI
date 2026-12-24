@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Activity,
   DollarSign,
@@ -12,72 +12,38 @@ import {
   FileText,
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
-import { Invoice, NotificationMessage, OrderTransaction } from '../types';
+import { Invoice } from '../types';
 import { calculateRevenueMetrics } from '../utils/billing';
 import { InvoiceModal } from './InvoiceModal';
 import { SellerMessagesPanel } from './SellerMessagesPanel';
 
 export const TransactionDashboard: React.FC = () => {
-  const { showToast } = useShop();
-  const [transactions, setTransactions] = useState<OrderTransaction[]>([]);
-  const [sellerMessages, setSellerMessages] = useState<NotificationMessage[]>([]);
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const {
+    transactions,
+    invoices,
+    messages,
+    markMessageRead,
+    markAllMessagesRead,
+    showToast,
+  } = useShop();
+
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
-  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [liveMode, setLiveMode] = useState(true);
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date>(() => new Date());
 
-  useEffect(() => {
-    fetchDashboardData();
-    if (!liveMode) return;
-    const interval = setInterval(fetchDashboardData, 5000);
-    return () => clearInterval(interval);
-  }, [liveMode]);
+  const sellerMessages = useMemo(
+    () => messages.filter(m => m.recipientRole === 'VENDOR'),
+    [messages]
+  );
 
-  const fetchDashboardData = async () => {
-    try {
-      const [txRes, msgRes, invRes] = await Promise.all([
-        fetch('/api/transactions'),
-        fetch('/api/messages?recipientRole=VENDOR'),
-        fetch('/api/invoices'),
-      ]);
-      const [txData, msgData, invData] = await Promise.all([
-        txRes.json(),
-        msgRes.json(),
-        invRes.json(),
-      ]);
-      setTransactions(Array.isArray(txData) ? txData : []);
-      setSellerMessages(Array.isArray(msgData) ? msgData : []);
-      setInvoices(Array.isArray(invData) ? invData : []);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
+  const handleMarkMessageRead = (id: number) => {
+    markMessageRead(id);
   };
 
-  const handleMarkMessageRead = async (id: number) => {
-    try {
-      await fetch(`/api/messages/${id}/read`, { method: 'PATCH' });
-      setSellerMessages(prev => prev.map(m => (m.id === id ? { ...m, read: true } : m)));
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleMarkAllRead = async () => {
-    try {
-      await fetch('/api/messages/read-all', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ recipientRole: 'VENDOR' }),
-      });
-      setSellerMessages(prev => prev.map(m => ({ ...m, read: true })));
-      showToast('All seller messages marked as read');
-    } catch (e) {
-      console.error(e);
-    }
+  const handleMarkAllRead = () => {
+    markAllMessagesRead({ recipientRole: 'VENDOR' });
+    showToast('All seller messages marked as read');
   };
 
   const handleViewInvoiceByNumber = (invoiceNumber: string) => {
@@ -110,13 +76,13 @@ export const TransactionDashboard: React.FC = () => {
       <div className="bg-[#111827] text-white rounded-3xl p-8 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-2xl bg-blue-600 flex items-center justify-center text-white font-bold text-2xl shadow-lg">
-            <Activity className="w-8 h-8 animate-pulse" />
+            <Activity className="w-8 h-8" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-2xl font-bold">Real-Time Transactions Dashboard</h1>
-              <span className="px-2.5 py-0.5 bg-green-500 text-white text-[10px] font-bold rounded-full uppercase flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-white animate-ping" /> Live Tracking
+              <span className="px-2.5 py-0.5 bg-green-500 text-white text-[10px] font-bold rounded-full uppercase">
+                Instant Sync
               </span>
             </div>
             <p className="text-sm text-gray-400">
@@ -126,24 +92,18 @@ export const TransactionDashboard: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3">
+          <span className="text-xs text-gray-400 hidden sm:inline">
+            Updated {lastSyncedAt.toLocaleTimeString()}
+          </span>
           <button
             type="button"
             onClick={() => {
-              fetchDashboardData();
+              setLastSyncedAt(new Date());
               showToast('Transactions refreshed');
             }}
             className="px-4 py-2.5 bg-gray-800 hover:bg-gray-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors"
           >
             <RefreshCw className="w-4 h-4" /> Refresh Feed
-          </button>
-          <button
-            type="button"
-            onClick={() => setLiveMode(!liveMode)}
-            className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors ${
-              liveMode ? 'bg-[#2563EB] text-white' : 'bg-gray-800 text-gray-300'
-            }`}
-          >
-            {liveMode ? 'Live Polling ON' : 'Polling OFF'}
           </button>
         </div>
       </div>
@@ -226,20 +186,14 @@ export const TransactionDashboard: React.FC = () => {
       <div className="bg-white rounded-3xl p-6 shadow-xs border border-gray-100 space-y-6">
         <h3 className="text-lg font-bold text-[#111827]">Live Transactions Log</h3>
 
-        {loading ? (
-          <div className="space-y-4 animate-pulse">
-            {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-16 bg-gray-100 rounded-2xl" />
-            ))}
-          </div>
-        ) : filteredTransactions.length === 0 ? (
+        {filteredTransactions.length === 0 ? (
           <div className="text-center py-16 space-y-3">
             <div className="w-16 h-16 bg-blue-50 text-[#2563EB] rounded-full flex items-center justify-center mx-auto">
               <ShoppingBag className="w-8 h-8" />
             </div>
             <h4 className="text-base font-bold text-[#111827]">No transactions found</h4>
             <p className="text-sm text-[#6B7280]">
-              Transactions will appear here in real time as customers complete or attempt purchases.
+              Transactions will appear here immediately as customers complete or attempt purchases.
             </p>
           </div>
         ) : (
