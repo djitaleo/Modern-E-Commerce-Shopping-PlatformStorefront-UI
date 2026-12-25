@@ -1,106 +1,141 @@
-import React from 'react';
-import { Shield, Truck, RotateCcw, Headphones } from 'lucide-react';
+import React, { useState } from 'react';
+import { useShop } from '../context/ShopContext';
 
 export const Footer: React.FC = () => {
+  const { setActiveTab, updateFilter, showToast } = useShop();
+  const [email, setEmail] = useState('');
+
+  const navigateTo = (tab: string) => {
+    setActiveTab(tab);
+    if (tab === 'home' || tab === 'shop') {
+      updateFilter('category', 'All Products');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    showToast('Subscribed to ShopVerse updates');
+    setEmail('');
+  };
+
   return (
-    <footer className="bg-[#111827] text-white pt-16 pb-12 mt-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        {/* Features Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-12 border-b border-gray-800">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-blue-600/20 text-[#2563EB] flex items-center justify-center">
-              <Truck className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="font-bold text-sm">Free Shipping</h4>
-              <p className="text-xs text-gray-400">On all orders over $50</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-blue-600/20 text-[#2563EB] flex items-center justify-center">
-              <Shield className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="font-bold text-sm">Secure Checkout</h4>
-              <p className="text-xs text-gray-400">100% protected payments</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-blue-600/20 text-[#2563EB] flex items-center justify-center">
-              <RotateCcw className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="font-bold text-sm">Easy Returns</h4>
-              <p className="text-xs text-gray-400">30-day money back guarantee</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-blue-600/20 text-[#2563EB] flex items-center justify-center">
-              <Headphones className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="font-bold text-sm">24/7 Support</h4>
-              <p className="text-xs text-gray-400">Dedicated customer care</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Main Footer Links */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-[#2563EB] flex items-center justify-center text-white font-bold text-lg">
-                S
-              </div>
-              <span className="text-lg font-bold tracking-tight">ShopVerse</span>
-            </div>
-            <p className="text-xs text-gray-400 leading-relaxed">
-              ShopVerse is a modern multi-vendor e-commerce marketplace offering premium electronics, apparel, accessories, and home goods from top global sellers.
+    <footer className="bg-white border-t border-gray-200 pt-12 pb-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-gray-200">
+          {/* Brand Column */}
+          <div className="lg:col-span-4 space-y-6">
+            <h2 className="text-2xl font-bold text-[#000000]">ShopVerse.</h2>
+            <p className="text-sm text-[#9F9F9F] leading-relaxed max-w-xs">
+              400 University Drive Suite 200 Coral Gables,
+              <br />
+              FL 33134 USA
             </p>
           </div>
 
-          <div>
-            <h4 className="font-bold text-sm mb-4">Quick Links</h4>
-            <ul className="space-y-2 text-xs text-gray-400">
-              <li><a href="#" className="hover:text-white transition-colors">Home</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Shop Catalog</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Special Offers</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">New Arrivals</a></li>
+          {/* Links Column */}
+          <div className="lg:col-span-2 space-y-6">
+            <h3 className="text-sm font-medium text-[#9F9F9F]">Links</h3>
+            <ul className="space-y-4 text-sm font-medium text-[#000000]">
+              <li>
+                <button
+                  onClick={() => navigateTo('home')}
+                  className="hover:text-[#B88E2F] transition-colors cursor-pointer"
+                >
+                  Home
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => navigateTo('shop')}
+                  className="hover:text-[#B88E2F] transition-colors cursor-pointer"
+                >
+                  Shop
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => navigateTo('offers')}
+                  className="hover:text-[#B88E2F] transition-colors cursor-pointer"
+                >
+                  Offers
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => navigateTo('contact')}
+                  className="hover:text-[#B88E2F] transition-colors cursor-pointer"
+                >
+                  Contact
+                </button>
+              </li>
             </ul>
           </div>
 
-          <div>
-            <h4 className="font-bold text-sm mb-4">Customer Care</h4>
-            <ul className="space-y-2 text-xs text-gray-400">
-              <li><a href="#" className="hover:text-white transition-colors">Track Your Order</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Shipping Policy</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Returns &amp; Exchanges</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">FAQ &amp; Support</a></li>
+          {/* Help Column */}
+          <div className="lg:col-span-2 space-y-6">
+            <h3 className="text-sm font-medium text-[#9F9F9F]">Help</h3>
+            <ul className="space-y-4 text-sm font-medium text-[#000000]">
+              <li>
+                <button
+                  onClick={() => navigateTo('transactions')}
+                  className="hover:text-[#B88E2F] transition-colors cursor-pointer"
+                >
+                  Transactions
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => navigateTo('invoices')}
+                  className="hover:text-[#B88E2F] transition-colors cursor-pointer"
+                >
+                  My Invoices
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => navigateTo('contact')}
+                  className="hover:text-[#B88E2F] transition-colors cursor-pointer"
+                >
+                  Returns
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => navigateTo('contact')}
+                  className="hover:text-[#B88E2F] transition-colors cursor-pointer"
+                >
+                  Privacy Policies
+                </button>
+              </li>
             </ul>
           </div>
 
-          <div>
-            <h4 className="font-bold text-sm mb-4">Newsletter</h4>
-            <p className="text-xs text-gray-400 mb-3">Subscribe to get special offers, free giveaways, and once-in-a-lifetime deals.</p>
-            <form onSubmit={e => e.preventDefault()} className="space-y-2">
-              <input 
-                type="email" 
-                placeholder="Enter your email" 
-                className="w-full px-4 py-2.5 bg-gray-800 text-white text-xs rounded-xl border border-gray-700 focus:border-[#2563EB]"
+          {/* Newsletter Column */}
+          <div className="lg:col-span-4 space-y-6">
+            <h3 className="text-sm font-medium text-[#9F9F9F]">Newsletter</h3>
+            <form onSubmit={handleSubscribe} className="flex flex-wrap sm:flex-nowrap items-end gap-3">
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="Enter Your Email Address"
+                className="flex-1 min-w-[180px] pb-1.5 border-b border-[#000000] text-sm text-[#333333] placeholder:text-[#9F9F9F] focus:outline-hidden focus:border-[#B88E2F] bg-transparent"
               />
-              <button className="w-full py-2.5 bg-[#2563EB] hover:bg-blue-700 text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors">
+              <button
+                type="submit"
+                className="pb-1.5 border-b border-[#000000] hover:border-[#B88E2F] text-sm font-medium text-[#000000] hover:text-[#B88E2F] uppercase tracking-wide cursor-pointer transition-colors shrink-0"
+              >
                 Subscribe
               </button>
             </form>
           </div>
         </div>
 
-        {/* Copyright */}
-        <div className="pt-8 border-t border-gray-800 text-center text-xs text-gray-500">
-          &copy; 2026 ShopVerse Marketplace Inc. All rights reserved. Built with React &amp; Tailwind CSS.
+        <div className="pt-8 text-sm text-[#000000]">
+          2026 ShopVerse. All rights reserved.
         </div>
       </div>
     </footer>

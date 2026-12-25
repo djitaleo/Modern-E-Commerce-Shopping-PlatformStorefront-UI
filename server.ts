@@ -11,6 +11,12 @@ const PORT = Number(process.env.PORT) || 3000;
 async function startServer() {
   const app = express();
 
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({
+      error: 'No backend API is active; this app uses hardcoded client-side data.',
+    });
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false },

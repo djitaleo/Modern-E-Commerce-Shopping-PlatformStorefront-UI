@@ -137,7 +137,7 @@ export const HARDCODED_PRODUCTS: Product[] = [
     categoryId: 2,
     brandId: 1,
     vendorId: 1,
-    imageUrl: 'https://images.unsplash.com/photo-1541872703-74c5e44368f9?w=600',
+    imageUrl: 'asset:phone-case',
     createdAt: '2026-12-16T10:00:00.000Z',
   },
   {
@@ -188,7 +188,7 @@ export const HARDCODED_PRODUCTS: Product[] = [
     categoryId: 3,
     brandId: 2,
     vendorId: 2,
-    imageUrl: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600',
+    imageUrl: 'asset:cotton-tshirt',
     createdAt: '2026-12-13T10:00:00.000Z',
   },
   {

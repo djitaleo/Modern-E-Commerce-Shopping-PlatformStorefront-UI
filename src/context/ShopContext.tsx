@@ -94,10 +94,21 @@ function loadStoreState(): PersistedStoreState {
     if (!Array.isArray(parsed.products) || !Array.isArray(parsed.users) || !Array.isArray(parsed.vendors)) {
       return createInitialStoreState();
     }
+    const repairedProducts = parsed.products.map(p => {
+      const seedMatch = HARDCODED_PRODUCTS.find(hp => hp.id === p.id);
+      if (
+        seedMatch &&
+        (p.imageUrl?.includes('photo-1541872703-74c5e44368f9') ||
+          p.imageUrl?.includes('photo-1521572267360-ee0c2909d518'))
+      ) {
+        return { ...p, imageUrl: seedMatch.imageUrl };
+      }
+      return p;
+    });
     return {
       users: parsed.users,
       vendors: parsed.vendors,
-      products: parsed.products,
+      products: repairedProducts,
       cartItems: Array.isArray(parsed.cartItems) ? parsed.cartItems : [],
       wishlistItems: Array.isArray(parsed.wishlistItems) ? parsed.wishlistItems : [],
       transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
@@ -211,7 +222,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('shop');
+  const [activeTab, setActiveTab] = useState('home');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [language, setLanguage] = useState<string>('en');
 
